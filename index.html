@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kuesioner Motivasi Relawan - UNISA Surakarta</title>
   <link rel="icon" href="assets/Logo_Universitas_Aisyiyah_Surakarta.png" />
-  <!-- Supabase JS & SheetJS (untuk export Excel .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -38,7 +37,6 @@
       padding: 1rem 1rem 3rem 1rem;
     }
 
-    /* Navigasi atas */
     .top-nav {
       display: flex;
       justify-content: flex-end;
@@ -61,7 +59,6 @@
       border-color: var(--primary);
     }
 
-    /* Header Kampus */
     .hero-card {
       background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
       border: 1px solid #a7f3d0;
@@ -98,7 +95,6 @@
       margin: 0;
     }
 
-    /* Progress & Badge */
     .progress-wrap {
       background: #e2e8f0;
       border-radius: 999px;
@@ -128,7 +124,6 @@
       margin-bottom: 0.75rem;
     }
 
-    /* Kartu */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -142,7 +137,6 @@
       color: var(--primary);
     }
 
-    /* Field Input */
     .field {
       margin-bottom: 1.2rem;
     }
@@ -166,7 +160,6 @@
       border-color: var(--primary);
     }
 
-    /* Pilihan Radio Menyamping (Tanpa Angka/Skor) */
     .radio-group {
       display: flex;
       flex-wrap: wrap;
@@ -196,7 +189,6 @@
       margin: 0;
     }
 
-    /* Kartu Pertanyaan VFI */
     .q-card {
       background: #fff;
       border: 1px solid var(--border);
@@ -212,7 +204,6 @@
       color: var(--text);
     }
 
-    /* Tombol */
     .btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -257,7 +248,6 @@
       color: #064e3b;
     }
 
-    /* Admin Table */
     .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -318,13 +308,11 @@
 </head>
 <body>
   <div class="container">
-    <!-- Navigasi -->
     <div class="top-nav">
       <button id="nav-survey" class="nav-btn active" onclick="switchView('survey')">Pengisian Kuesioner</button>
       <button id="nav-admin" class="nav-btn" onclick="switchView('admin')">Panel Admin</button>
     </div>
 
-    <!-- Header Kampus -->
     <div class="hero-card">
       <img src="assets/Logo_Universitas_Aisyiyah_Surakarta.png" alt="Logo UNISA Surakarta" />
       <div>
@@ -483,10 +471,18 @@
   </div>
 
   <script>
-    // GANTI DENGAN KREDENSIAL SUPABASE ANDA
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Kredensial Supabase Anda
+    const SUPABASE_URL = "https://pemlzypvrlgnyyoaxdia.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_LWOYQ1x2haqFw-30G1G-LA_uauzFpZC";
+
+    let db = null;
+    try {
+      if (window.supabase && SUPABASE_URL.startsWith("http")) {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.error("Gagal inisialisasi Supabase:", err);
+    }
 
     const ADMIN_NIM = "202313157";
     const ADMIN_PASS = "123";
@@ -535,7 +531,7 @@
     ];
 
     let vfiAnswers = {};
-    let currentVfiPage = 1; // 1: 1-10, 2: 11-20, 3: 21-30
+    let currentVfiPage = 1;
     let adminRows = [];
 
     function renderRadioField(containerId, name, title, options, onChange) {
@@ -670,6 +666,11 @@
         renderVfiPage();
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
+        if (!db) {
+          err.textContent = "Koneksi database Supabase belum siap.";
+          err.classList.remove("hidden");
+          return;
+        }
         const payload = {
           persetujuan: true,
           nama: document.getElementById("input-nama").value.trim(),
@@ -708,7 +709,6 @@
       goToStep("consent");
     }
 
-    // ==================== ADMIN ====================
     async function loginAdmin() {
       const nim = document.getElementById("admin-nim").value.trim();
       const pwd = document.getElementById("admin-pwd").value;
@@ -731,8 +731,15 @@
     }
 
     async function loadAdminData() {
+      if (!db) {
+        alert("Koneksi Supabase belum siap. Periksa URL dan Key.");
+        return;
+      }
       const { data, error } = await db.from("responden_vfi").select("*").order("created_at", { ascending: false });
-      if (error) { alert("Gagal memuat data: " + error.message); return; }
+      if (error) {
+        alert("Gagal memuat data: " + error.message);
+        return;
+      }
       adminRows = data || [];
       document.getElementById("stat-total").textContent = adminRows.length;
       document.getElementById("stat-l").textContent = adminRows.filter(r => r.jenis_kelamin === "Laki-laki").length;
