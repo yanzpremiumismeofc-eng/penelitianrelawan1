@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuesioner Motivasi Relawan - UNISA Surakarta</title>
+  <link rel="icon" href="assets/Logo_Universitas_Aisyiyah_Surakarta.png" />
+  <!-- Supabase JS & SheetJS (untuk export Excel .xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --primary: #065f46;
+      --primary-hover: #047857;
+      --primary-soft: #ecfdf5;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1rem 1rem 3rem 1rem;
+    }
+
+    /* Navigasi atas */
+    .top-nav {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .nav-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      padding: 0.45rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Header Kampus */
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+      border: 1px solid #a7f3d0;
+      border-radius: 18px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      box-shadow: 0 4px 14px rgba(6, 95, 70, 0.06);
+    }
+    .hero-card img {
+      width: 90px;
+      height: auto;
+      flex-shrink: 0;
+    }
+    .hero-title {
+      color: var(--primary);
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.3;
+    }
+    .hero-subtitle {
+      color: var(--text);
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin: 0.15rem 0 0.3rem 0;
+    }
+    .hero-research {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Progress & Badge */
+    .progress-wrap {
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 0.35rem;
+    }
+    .progress-bar {
+      background: var(--primary);
+      height: 100%;
+      width: 20%;
+      transition: width 0.25s ease;
+    }
+    .progress-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
+    }
+    .step-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.25rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Kartu */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+
+    /* Field Input */
+    .field {
+      margin-bottom: 1.2rem;
+    }
+    .field-label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+      color: var(--text);
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      font-size: 1rem;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Pilihan Radio Menyamping (Tanpa Angka/Skor) */
+    .radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .radio-option:hover {
+      border-color: var(--primary);
+      background: #d1fae5;
+    }
+    .radio-option input {
+      accent-color: var(--primary);
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+    }
+
+    /* Kartu Pertanyaan VFI */
+    .q-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 0.9rem;
+    }
+    .q-text {
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin: 0 0 0.65rem 0;
+      color: var(--text);
+    }
+
+    /* Tombol */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .btn {
+      width: 100%;
+      min-height: 3.1rem;
+      padding: 0.65rem 1.2rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid #94a3b8;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      border: 1.5px solid #ef4444;
+      color: var(--danger);
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      margin-top: 0.75rem;
+      font-weight: 600;
+    }
+    .thank-you {
+      background: var(--primary-soft);
+      border: 2px solid #10b981;
+      border-radius: 16px;
+      padding: 1.75rem 2rem;
+      color: #064e3b;
+    }
+
+    /* Admin Table */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .metric-box {
+      background: var(--primary-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      text-align: center;
+    }
+    .metric-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: #e8f1ee;
+      font-weight: 700;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 768px) {
+      .hero-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 1rem;
+      }
+      .btn-row, .metrics {
+        grid-template-columns: 1fr;
+      }
+      .radio-option {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Navigasi -->
+    <div class="top-nav">
+      <button id="nav-survey" class="nav-btn active" onclick="switchView('survey')">Pengisian Kuesioner</button>
+      <button id="nav-admin" class="nav-btn" onclick="switchView('admin')">Panel Admin</button>
+    </div>
+
+    <!-- Header Kampus -->
+    <div class="hero-card">
+      <img src="assets/Logo_Universitas_Aisyiyah_Surakarta.png" alt="Logo UNISA Surakarta" />
+      <div>
+        <p class="hero-title">UNIVERSITAS 'AISYIYAH SURAKARTA</p>
+        <p class="hero-subtitle">Program Studi S1 Keperawatan</p>
+        <p class="hero-research">“Gambaran Motivasi Relawan dalam Penanggulangan Bencana di Kecamatan Karangpandan Kabupaten Karanganyar”</p>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW KUESIONER ==================== -->
+    <div id="view-survey">
+      <div id="progress-container">
+        <div class="progress-wrap"><div id="progress-bar" class="progress-bar"></div></div>
+        <div id="progress-label" class="progress-label">Langkah 1 dari 5</div>
+      </div>
+
+      <!-- LAYER 1: INFORMED CONSENT -->
+      <div id="step-consent">
+        <span class="step-badge">Tahap 1 - Persetujuan Responden</span>
+        <div class="card">
+          <h3>PERSETUJUAN MENJADI RESPONDEN PENELITIAN (Informed Consent)</h3>
+          <p><strong>Yth. Bapak/Ibu/Saudara,</strong><br />
+          Perkenalkan, saya mahasiswa Program Studi S1 Keperawatan Universitas 'Aisyiyah Surakarta yang sedang melakukan penelitian tentang motivasi relawan dalam penanggulangan bencana di Kecamatan Karangpandan.</p>
+          <ol>
+            <li><strong>Tujuan penelitian:</strong> Mengetahui motivasi relawan dalam kegiatan penanggulangan bencana.</li>
+            <li><strong>Cara mengikuti penelitian:</strong> Bapak/Ibu/Saudara diminta mengisi data diri dan 30 pernyataan singkat mengenai motivasi sebagai relawan.</li>
+            <li><strong>Kesukarelaan:</strong> Keikutsertaan tidak diwajibkan dan tanpa paksaan dari siapa pun.</li>
+            <li><strong>Kerahasiaan data:</strong> Seluruh identitas dan jawaban dijaga kerahasiaannya dan hanya untuk kepentingan penelitian.</li>
+            <li><strong>Hak responden:</strong> Anda berhak berhenti kapan saja tanpa sanksi apa pun.</li>
+            <li><strong>Manfaat penelitian:</strong> Memberikan gambaran mengenai motivasi relawan dalam penanggulangan bencana.</li>
+          </ol>
+          <hr />
+          <p style="margin-bottom:0;"><strong>Kontak Peneliti:</strong><br />
+          Muhammad Tobagus Gunawan | NIM <strong>202313157</strong> | No. HP/WA: <strong>0812-1546-6392</strong></p>
+        </div>
+        <p style="font-weight:700; margin-bottom:0.25rem;">Apakah Bapak/Ibu/Saudara bersedia menjadi responden dalam penelitian ini?</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="goToStep('identity')">Ya, saya bersedia menjadi responden</button>
+          <button class="btn" onclick="goToStep('declined')">Tidak, saya tidak bersedia</button>
+        </div>
+      </div>
+
+      <!-- LAYER TOLAK -->
+      <div id="step-declined" class="hidden">
+        <div class="card">
+          <h2>Terima Kasih</h2>
+          <p>Terima kasih atas waktu dan perhatian Bapak/Ibu/Saudara. Kami sepenuhnya menghormati keputusan Anda untuk tidak berpartisipasi dalam penelitian ini.</p>
+          <p>Salam hormat,<br /><strong>Muhammad Tobagus Gunawan (NIM 202313157)</strong></p>
+        </div>
+        <button class="btn" onclick="goToStep('consent')">Kembali ke Halaman Awal</button>
+      </div>
+
+      <!-- LAYER 2: IDENTITAS RESPONDEN -->
+      <div id="step-identity" class="hidden">
+        <span class="step-badge">Tahap 2 - Identitas Responden</span>
+        <div class="card">
+          <h3>A. Identitas Responden</h3>
+          <div class="field">
+            <label class="field-label" for="input-nama">1. Nama Lengkap</label>
+            <input type="text" id="input-nama" placeholder="Masukkan nama lengkap Anda" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="input-org">2. Nama Organisasi Relawan</label>
+            <input type="text" id="input-org" placeholder="Contoh: BPBD, Tagana, PMI, Relawan Desa, dll." />
+          </div>
+          <div class="field" id="field-usia"></div>
+          <div class="field" id="field-jk"></div>
+          <div class="field" id="field-pendidikan"></div>
+          <div class="field" id="field-pekerjaan"></div>
+          <div class="field hidden" id="field-pekerjaan-lainnya">
+            <label class="field-label" for="input-pekerjaan-lainnya">Sebutkan pekerjaan lainnya:</label>
+            <input type="text" id="input-pekerjaan-lainnya" placeholder="Tuliskan pekerjaan Anda" />
+          </div>
+          <div class="field" id="field-lama"></div>
+          <div id="identity-error" class="alert-error hidden"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="goToStep('consent')">Kembali</button>
+          <button class="btn btn-primary" onclick="validateIdentity()">Lanjut ke Pertanyaan</button>
+        </div>
+      </div>
+
+      <!-- LAYER 3, 4, 5: VFI -->
+      <div id="step-vfi" class="hidden">
+        <span id="vfi-badge" class="step-badge">Tahap 3 - Bagian 1 dari 3</span>
+        <div class="card" style="padding-bottom:0.5rem;">
+          <h3>B. Kuesioner Motivasi Relawan</h3>
+          <p style="margin-top:0; color:var(--text-muted);">Pilihlah satu jawaban yang paling sesuai dengan diri Anda untuk setiap pernyataan di bawah ini.</p>
+        </div>
+        <div id="vfi-questions"></div>
+        <div id="vfi-error" class="alert-error hidden"></div>
+        <div class="btn-row">
+          <button class="btn" onclick="prevVfi()">Sebelumnya</button>
+          <button id="vfi-next-btn" class="btn btn-primary" onclick="nextVfi()">Lanjut</button>
+        </div>
+      </div>
+
+      <!-- LAYER SELESAI -->
+      <div id="step-submitted" class="hidden">
+        <div class="thank-you">
+          <h2 style="margin-top:0;">Kuesioner Berhasil Dikirim</h2>
+          <p>Terima kasih atas kesediaan dan partisipasi Anda dalam mengisi kuesioner penelitian mengenai:</p>
+          <p><strong>“Gambaran Motivasi Relawan dalam Penanggulangan Bencana di Kecamatan Karangpandan Kabupaten Karanganyar.”</strong></p>
+          <p>Setiap jawaban yang telah Anda berikan sangat berarti bagi penelitian ini. Partisipasi dan kontribusi Anda diharapkan dapat memberikan gambaran mengenai motivasi relawan dalam kegiatan penanggulangan bencana.</p>
+          <p>Seluruh informasi yang diberikan akan dijaga kerahasiaannya dan digunakan hanya untuk kepentingan penelitian.</p>
+          <p>Sekali lagi, terima kasih atas waktu, perhatian, dan kontribusi Anda.</p>
+          <p style="margin-bottom:0;">Salam hormat,<br /><strong>Peneliti</strong></p>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn" onclick="resetSurvey()">Isi Kuesioner Baru</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW PANEL ADMIN ==================== -->
+    <div id="view-admin" class="hidden">
+      <div id="admin-login" class="card">
+        <h3>Panel Admin Peneliti</h3>
+        <p>Silakan login menggunakan <strong>NIM</strong> dan <strong>Password</strong> Admin.</p>
+        <div class="field">
+          <label class="field-label" for="admin-nim">NIM</label>
+          <input type="text" id="admin-nim" placeholder="Masukkan NIM" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="admin-pwd">Password</label>
+          <input type="password" id="admin-pwd" placeholder="Masukkan Password" />
+        </div>
+        <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
+        <div id="admin-login-error" class="alert-error hidden"></div>
+      </div>
+
+      <div id="admin-dashboard" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <h3 style="margin:0;">Panel Admin Peneliti (202313157)</h3>
+            <button class="nav-btn" onclick="logoutAdmin()">Logout</button>
+          </div>
+          <div class="metrics" style="margin-top:1rem;">
+            <div class="metric-box"><div id="stat-total" class="metric-num">0</div><div>Total Responden</div></div>
+            <div class="metric-box"><div id="stat-l" class="metric-num">0</div><div>Laki-laki</div></div>
+            <div class="metric-box"><div id="stat-p" class="metric-num">0</div><div>Perempuan</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="exportExcel()">Unduh Excel (.xlsx)</button>
+            <button class="btn" onclick="exportCSV()">Unduh CSV (Siap Impor SPSS)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="admin-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN KREDENSIAL SUPABASE ANDA
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const ADMIN_NIM = "202313157";
+    const ADMIN_PASS = "123";
+
+    const PILIHAN_JAWABAN = [
+      { label: "Sangat Tidak Sesuai", val: 1 },
+      { label: "Tidak Sesuai", val: 2 },
+      { label: "Kurang Sesuai", val: 3 },
+      { label: "Cukup Sesuai", val: 4 },
+      { label: "Sesuai", val: 5 },
+      { label: "Sangat Sesuai", val: 6 },
+      { label: "Sangat Sesuai Sekali", val: 7 }
+    ];
+
+    const PERNYATAAN_VFI = [
+      "Dengan menjadi relawan dapat membantu saya bekerja di mana saja.",
+      "Teman-teman saya menjadi relawan.",
+      "Saya prihatin tentang mereka yang kurang beruntung dari saya.",
+      "Orang yang dekat dengan saya menginginkan saya untuk menjadi relawan.",
+      "Dengan menjadi relawan membuat saya merasa penting.",
+      "Orang yang saya kenal memiliki minat yang sama dalam layanan komunitas.",
+      "Dengan menjadi relawan membuat saya melupakan permasalahan pribadi saya.",
+      "Saya benar-benar prihatin dengan korban bencana alam.",
+      "Dengan menjadi relawan saya merasa tidak kesepian.",
+      "Melakukan pekerjaan relawan membebaskan saya dari beberapa rasa bersalah.",
+      "Dengan menjadi relawan saya merasa lebih beruntung dari yang lain.",
+      "Dengan menjadi relawan saya dapat mempelajari lebih lanjut tentang tujuan hidup saya.",
+      "Dengan menjadi relawan dapat meningkatkan harga diri saya.",
+      "Dengan menjadi relawan memungkinkan saya mendapatkan perspektif baru tentang berbagai hal.",
+      "Dengan menjadi relawan memungkinkan saya untuk mengeksplorasi pilihan karier yang berbeda.",
+      "Saya merasa iba terhadap orang yang membutuhkan.",
+      "Orang lain yang dekat dengan saya sangat menghargai komunitas relawan.",
+      "Dengan menjadi relawan memungkinkan saya mempelajari banyak hal secara langsung dari pengalaman.",
+      "Dengan menjadi relawan saya merasa penting untuk membantu orang lain.",
+      "Dengan menjadi relawan membantu saya mengatasi masalah pribadi.",
+      "Dengan menjadi relawan akan membantu saya untuk berhasil dalam profesi pilihan saya.",
+      "Dengan menjadi relawan saya dapat melakukan sesuatu untuk tujuan yang penting bagi saya.",
+      "Menjadi relawan adalah aktivitas penting bagi orang-orang terdekat saya.",
+      "Menjadi relawan adalah jalan keluar yang baik dari masalah saya sendiri.",
+      "Dengan menjadi relawan saya bisa belajar bagaimana menghadapi berbagai macam orang.",
+      "Dengan menjadi relawan membuat saya merasa dibutuhkan.",
+      "Dengan menjadi relawan membuat saya merasa lebih baik tentang diri saya sendiri.",
+      "Pengalaman menjadi relawan akan terlihat bagus di curriculum vitae saya.",
+      "Dengan menjadi relawan adalah cara untuk mendapatkan teman baru.",
+      "Dengan menjadi relawan saya bisa mengeksplorasi kekuatan saya sendiri."
+    ];
+
+    let vfiAnswers = {};
+    let currentVfiPage = 1; // 1: 1-10, 2: 11-20, 3: 21-30
+    let adminRows = [];
+
+    function renderRadioField(containerId, name, title, options, onChange) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = `<span class="field-label">${title}</span><div class="radio-group">` +
+        options.map(opt => `
+          <label class="radio-option">
+            <input type="radio" name="${name}" value="${opt}" />
+            <span>${opt}</span>
+          </label>
+        `).join("") + `</div>`;
+      if (onChange) {
+        el.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", onChange));
+      }
+    }
+
+    renderRadioField("field-usia", "usia", "3. Usia", ["17–25 tahun", "26–35 tahun", "36–45 tahun", "46–55 tahun", "56–65 tahun", ">66 tahun"]);
+    renderRadioField("field-jk", "jk", "4. Jenis Kelamin", ["Laki-laki", "Perempuan"]);
+    renderRadioField("field-pendidikan", "pendidikan", "5. Pendidikan Terakhir", ["SD", "SMP", "SMA/SMK", "Perguruan Tinggi"]);
+    renderRadioField("field-pekerjaan", "pekerjaan", "6. Pekerjaan", ["Pelajar/Mahasiswa", "Wiraswasta", "Pegawai Swasta", "Buruh", "Karyawan Pabrik", "Pedagang", "PNS/TNI/Polri", "Tidak Bekerja", "Lainnya"], (e) => {
+      document.getElementById("field-pekerjaan-lainnya").classList.toggle("hidden", e.target.value !== "Lainnya");
+    });
+    renderRadioField("field-lama", "lama", "7. Lama Menjadi Relawan", ["<1 tahun", "1–3 tahun", ">3 tahun"]);
+
+    function switchView(view) {
+      document.getElementById("view-survey").classList.toggle("hidden", view !== "survey");
+      document.getElementById("view-admin").classList.toggle("hidden", view !== "admin");
+      document.getElementById("nav-survey").classList.toggle("active", view === "survey");
+      document.getElementById("nav-admin").classList.toggle("active", view === "admin");
+    }
+
+    function setProgress(stepNum) {
+      document.getElementById("progress-bar").style.width = `${(stepNum / 5) * 100}%`;
+      document.getElementById("progress-label").textContent = `Langkah ${stepNum} dari 5`;
+    }
+
+    function goToStep(step) {
+      ["step-consent", "step-declined", "step-identity", "step-vfi", "step-submitted"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById("progress-container").classList.toggle("hidden", step === "declined" || step === "submitted");
+      if (step === "consent") { setProgress(1); document.getElementById("step-consent").classList.remove("hidden"); }
+      if (step === "declined") { document.getElementById("step-declined").classList.remove("hidden"); }
+      if (step === "identity") { setProgress(2); document.getElementById("step-identity").classList.remove("hidden"); }
+      if (step === "vfi") { document.getElementById("step-vfi").classList.remove("hidden"); renderVfiPage(); }
+      if (step === "submitted") { document.getElementById("step-submitted").classList.remove("hidden"); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getCheckedVal(name) {
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : "";
+    }
+
+    function validateIdentity() {
+      const err = document.getElementById("identity-error");
+      const nama = document.getElementById("input-nama").value.trim();
+      const org = document.getElementById("input-org").value.trim();
+      const usia = getCheckedVal("usia");
+      const jk = getCheckedVal("jk");
+      const pend = getCheckedVal("pendidikan");
+      const pek = getCheckedVal("pekerjaan");
+      const pekLain = document.getElementById("input-pekerjaan-lainnya").value.trim();
+      const lama = getCheckedVal("lama");
+
+      if (!nama || !org || !usia || !jk || !pend || !pek || !lama) {
+        err.textContent = "Mohon lengkapi seluruh kolom identitas terlebih dahulu.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (pek === "Lainnya" && !pekLain) {
+        err.textContent = "Mohon sebutkan pekerjaan lainnya.";
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+      currentVfiPage = 1;
+      goToStep("vfi");
+    }
+
+    function renderVfiPage() {
+      const start = (currentVfiPage - 1) * 10 + 1;
+      const end = currentVfiPage * 10;
+      const stepNum = currentVfiPage + 2;
+      setProgress(stepNum);
+      document.getElementById("vfi-badge").textContent = `Tahap ${stepNum} - Bagian ${currentVfiPage} dari 3 (Nomor ${start}–${end})`;
+      document.getElementById("vfi-next-btn").textContent = currentVfiPage === 3 ? "Kirim Kuesioner" : "Lanjut";
+
+      const container = document.getElementById("vfi-questions");
+      container.innerHTML = "";
+      for (let i = start; i <= end; i++) {
+        const text = PERNYATAAN_VFI[i - 1];
+        const card = document.createElement("div");
+        card.className = "q-card";
+        card.innerHTML = `<p class="q-text">${i}. ${text}</p><div class="radio-group">` +
+          PILIHAN_JAWABAN.map(opt => `
+            <label class="radio-option">
+              <input type="radio" name="q${i}" value="${opt.val}" ${vfiAnswers["q" + i] === opt.val ? "checked" : ""} />
+              <span>${opt.label}</span>
+            </label>
+          `).join("") + `</div>`;
+        card.querySelectorAll("input").forEach(r => {
+          r.addEventListener("change", (e) => { vfiAnswers["q" + i] = parseInt(e.target.value, 10); });
+        });
+        container.appendChild(card);
+      }
+      document.getElementById("vfi-error").classList.add("hidden");
+    }
+
+    function prevVfi() {
+      if (currentVfiPage > 1) { currentVfiPage--; renderVfiPage(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else { goToStep("identity"); }
+    }
+
+    async function nextVfi() {
+      const start = (currentVfiPage - 1) * 10 + 1;
+      const end = currentVfiPage * 10;
+      const missing = [];
+      for (let i = start; i <= end; i++) {
+        if (!vfiAnswers["q" + i]) missing.push(i);
+      }
+      const err = document.getElementById("vfi-error");
+      if (missing.length > 0) {
+        err.textContent = `Mohon jawab seluruh pernyataan pada halaman ini. Belum diisi: nomor ${missing.join(", ")}.`;
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+
+      if (currentVfiPage < 3) {
+        currentVfiPage++;
+        renderVfiPage();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        const payload = {
+          persetujuan: true,
+          nama: document.getElementById("input-nama").value.trim(),
+          nama_organisasi_relawan: document.getElementById("input-org").value.trim(),
+          usia: getCheckedVal("usia"),
+          jenis_kelamin: getCheckedVal("jk"),
+          pendidikan_terakhir: getCheckedVal("pendidikan"),
+          pekerjaan: getCheckedVal("pekerjaan"),
+          pekerjaan_lainnya: getCheckedVal("pekerjaan") === "Lainnya" ? document.getElementById("input-pekerjaan-lainnya").value.trim() : null,
+          lama_relawan: getCheckedVal("lama"),
+          ...vfiAnswers
+        };
+        const btn = document.getElementById("vfi-next-btn");
+        btn.disabled = true;
+        btn.textContent = "Menyimpan...";
+        const { error } = await db.from("responden_vfi").insert([payload]);
+        btn.disabled = false;
+        btn.textContent = "Kirim Kuesioner";
+        if (error) {
+          err.textContent = `Gagal menyimpan data: ${error.message}`;
+          err.classList.remove("hidden");
+          return;
+        }
+        goToStep("submitted");
+      }
+    }
+
+    function resetSurvey() {
+      vfiAnswers = {};
+      currentVfiPage = 1;
+      document.getElementById("input-nama").value = "";
+      document.getElementById("input-org").value = "";
+      document.getElementById("input-pekerjaan-lainnya").value = "";
+      document.querySelectorAll('#step-identity input[type="radio"]').forEach(r => r.checked = false);
+      document.getElementById("field-pekerjaan-lainnya").classList.add("hidden");
+      goToStep("consent");
+    }
+
+    // ==================== ADMIN ====================
+    async function loginAdmin() {
+      const nim = document.getElementById("admin-nim").value.trim();
+      const pwd = document.getElementById("admin-pwd").value;
+      const err = document.getElementById("admin-login-error");
+      if (nim === ADMIN_NIM && pwd === ADMIN_PASS) {
+        err.classList.add("hidden");
+        document.getElementById("admin-login").classList.add("hidden");
+        document.getElementById("admin-dashboard").classList.remove("hidden");
+        await loadAdminData();
+      } else {
+        err.textContent = "NIM atau Password salah.";
+        err.classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      document.getElementById("admin-dashboard").classList.add("hidden");
+      document.getElementById("admin-login").classList.remove("hidden");
+      document.getElementById("admin-pwd").value = "";
+    }
+
+    async function loadAdminData() {
+      const { data, error } = await db.from("responden_vfi").select("*").order("created_at", { ascending: false });
+      if (error) { alert("Gagal memuat data: " + error.message); return; }
+      adminRows = data || [];
+      document.getElementById("stat-total").textContent = adminRows.length;
+      document.getElementById("stat-l").textContent = adminRows.filter(r => r.jenis_kelamin === "Laki-laki").length;
+      document.getElementById("stat-p").textContent = adminRows.filter(r => r.jenis_kelamin === "Perempuan").length;
+
+      const thead = document.querySelector("#admin-table thead");
+      const tbody = document.querySelector("#admin-table tbody");
+      if (adminRows.length === 0) {
+        thead.innerHTML = "";
+        tbody.innerHTML = `<tr><td style="padding:1rem;">Belum ada data responden yang masuk.</td></tr>`;
+        return;
+      }
+      const cols = ["id", "created_at", "nama", "nama_organisasi_relawan", "usia", "jenis_kelamin", "pendidikan_terakhir", "pekerjaan", "pekerjaan_lainnya", "lama_relawan"];
+      for (let i = 1; i <= 30; i++) cols.push("q" + i);
+      thead.innerHTML = "<tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>";
+      tbody.innerHTML = adminRows.map(r => "<tr>" + cols.map(c => `<td>${r[c] ?? ""}</td>`).join("") + "</tr>").join("");
+    }
+
+    function exportExcel() {
+      if (!adminRows.length) return alert("Belum ada data untuk diunduh.");
+      const ws = XLSX.utils.json_to_sheet(adminRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Data_Responden");
+      const wsLegend = XLSX.utils.json_to_sheet(PILIHAN_JAWABAN.map(p => ({ Skor: p.val, Keterangan: p.label })));
+      XLSX.utils.book_append_sheet(wb, wsLegend, "Keterangan_Skor");
+      XLSX.writeFile(wb, `hasil_kuesioner_vfi_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    function exportCSV() {
+      if (!adminRows.length) return alert("Belum ada data untuk diunduh.");
+      const ws = XLSX.utils.json_to_sheet(adminRows);
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hasil_kuesioner_vfi_spss_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
